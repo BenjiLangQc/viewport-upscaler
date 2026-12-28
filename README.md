@@ -24,7 +24,7 @@ It works on www.youtube.com and www.twitch.tv: videos, live streams, recordings 
 
 You need Firefox 142 or newer. Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and choose `youtube-viewport-ai/manifest.json`. It stays until Firefox is closed.
 
-To keep it, it has to be [signed by Mozilla](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/).
+To stay installed, an extension has to be [signed by Mozilla](https://extensionworkshop.com/documentation/publish/signing-and-distribution-overview/). Signed versions will be under [Releases](https://github.com/BenjiLangQc/viewport-upscaler/releases) and update themselves from here. There is none yet.
 
 ## How fast it is
 
@@ -44,6 +44,7 @@ Everything runs in WebGPU, with the networks in half precision. WebGL takes over
 
 - `youtube-viewport-ai`: the extension. There is no build step.
 - `tests`: runs the extension in a real Firefox, see [its README](tests/README.md).
+- `release.py`: publishes a signed version, and `updates.json` tells Firefox about it.
 - `model-comparison`: a page that compares the networks on real footage. Download the folder and open `index.html`.
 
 ## Licence
