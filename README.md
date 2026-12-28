@@ -42,11 +42,27 @@ Everything runs in WebGPU, with the networks in half precision. WebGL takes over
 
 ## What is where
 
-- `youtube-viewport-ai`: the extension. It can be used as it is; only the file with the networks' weights is generated, see [BUILD.md](BUILD.md).
-- `weights`: the originals of those weights.
+- `youtube-viewport-ai`: the extension. It can be used as it is.
+- `weights`: the neural networks' original files, for building.
 - `tests`: runs the extension in a real Firefox, see [its README](tests/README.md).
 - `store`: the texts and pictures for its page on addons.mozilla.org.
 - `model-comparison`: a page that compares the networks on real footage. Download the folder and open `index.html`.
+
+## Building
+
+This makes an exact copy of the extension's files. One of them is generated: `ai-weights.js`, which holds the numbers of the neural networks as text. All others are written by hand and included as they are. Nothing is minified or combined.
+
+What you need:
+
+- Windows, macOS or Linux.
+- Python 3.10 or newer, from [python.org](https://www.python.org/downloads/). On Windows, tick "Add python.exe to PATH" in its installer. No other programs or packages are used, and no internet connection is needed. Version 3.8.3 was built with Python 3.15.2 on Windows 11.
+
+Steps:
+
+1. Open a terminal in the folder with `build.py`.
+2. Run `python build.py`, or `python3 build.py` on macOS and Linux.
+
+It writes `youtube-viewport-ai/ai-weights.js` from the files in `weights`, and then zips the folder as `viewport-upscaler-<version>.zip`.
 
 ## Licence
 

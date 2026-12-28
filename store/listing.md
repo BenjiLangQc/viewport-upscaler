@@ -65,7 +65,7 @@ Answer "Yes" to the question about generators and other tools, and upload the so
 
 ## Notes for the reviewer
 
-One file is generated: ai-weights.js, by make_weights.py in the source package. BUILD.md there has the steps. All other files are written by hand, and nothing is minified or combined. The same code is at https://github.com/BenjiLangQc/viewport-upscaler, with tests.
+One file is generated: ai-weights.js. To build the extension from the source package, run "python build.py" with Python 3.10 or newer; nothing else is needed. The README has the details under "Building". All other files are written by hand, and nothing is minified or combined. The same code is at https://github.com/BenjiLangQc/viewport-upscaler, with tests.
 
 - ai-weights.js holds the weights of four small neural networks as base64. They are data, not code: numbers that the shaders in gpu.js and ai.js multiply with. They are the unmodified files cnn-xs.bin, cnn-s.bin, cnn-m.bin and cnn-l.bin from weights/websr in https://github.com/sb2702/websr (MIT License).
 - sites.js uses wrappedJSObject to reach the players' own functions, only to read the offered video qualities and to choose one.
