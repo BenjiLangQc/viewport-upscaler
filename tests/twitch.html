@@ -1,0 +1,108 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Imitation of a Twitch channel page</title>
+    <style>
+      html { font-size: 62.5%; }
+      body, #root { margin: 0; height: 100vh; background: #0e0e10; color: #fff; overflow: hidden; }
+      #root { position: relative; }
+      .side-nav { position: absolute; z-index: 1; inset: 0 auto 0 0; width: 240px; background: #1f1f23; }
+      .chat { position: absolute; z-index: 1; inset: 0 0 0 auto; width: 340px; background: #18181b; }
+      .twilight-main { position: absolute; z-index: 1; inset: 50px 340px 0 240px; overflow: hidden; }
+      .root-scrollable { position: relative; z-index: 0; height: 100%; overflow: hidden auto; }
+      .root-scrollable__wrapper { position: relative; height: 3000px; }
+      .persistent-player[data-a-player-state="mini"] { position: fixed !important; width: 280px !important; inset: auto auto 60px 250px !important; }
+      .tw-aspect { position: relative; overflow: hidden; }
+      .spacer { padding-bottom: 56.25%; }
+      .video-player { position: absolute; inset: 0; }
+      .video-player__container { position: absolute; inset: 0; max-height: calc(100vh - 16rem); overflow: hidden; background: #000; }
+      video { position: absolute; width: 100%; height: 100%; object-fit: contain; }
+      .video-player__overlay, .click-handler { position: absolute; inset: 0; }
+      .player-controls { position: absolute; inset: auto 0 0; }
+      /* Kept out of screenshots, which are compared with each other. */
+      .player-controls__right-control-group { display: flex; justify-content: end; opacity: 0; }
+      #ytvp-toast { visibility: hidden; }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <nav class="side-nav"></nav>
+      <main class="twilight-main">
+        <div class="root-scrollable">
+          <div class="root-scrollable__wrapper">
+            <div class="persistent-player" data-a-player-state="">
+              <div class="tw-aspect">
+                <div class="spacer"></div>
+                <div class="video-player" data-a-target="video-player" data-a-player-type="site">
+                  <div class="video-player__container">
+                    <div class="video-ref" data-a-target="video-ref">
+                      <video muted loop autoplay></video>
+                      <div class="video-player__default-player">
+                        <div class="video-player__overlay">
+                          <div class="click-handler"></div>
+                          <div class="player-controls"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+      <aside class="chat"><div class="chat-input" contenteditable="true"></div></aside>
+    </div>
+    <script>
+      const query = new URLSearchParams(location.search);
+      const video = document.querySelector("video");
+      const frame = document.querySelector(".persistent-player");
+      const player = document.querySelector(".video-player");
+      frame.style.cssText = `position: absolute; top: 0; left: 0; z-index: 1; overflow: hidden;
+        width: ${query.get("width")}px; max-height: calc(100vh - 16rem);
+        transition: transform 0.5s; transform: scale(1)`;
+
+      // Clips come from another server, which may or may not let pages read them.
+      const server = query.has("server") ? `http://127.0.0.1:${location.port}` : "";
+      video.src = `${server}/clips/${query.get("clip")}?${query.get("server") ?? ""}`;
+      if (server) player.dataset.aPlayerType = "clips-viewing";
+
+      // Twitch does this whenever its controls appear.
+      function buildControls() {
+        document.querySelector(".player-controls").innerHTML = `
+          <div class="player-controls__right-control-group">
+            <button data-a-target="player-settings-button">Settings</button>
+          </div>`;
+      }
+      buildControls();
+
+      // Other pages load without leaving this one; the player then stays in a corner.
+      function goTo(path) {
+        history.pushState(null, "", path);
+        const isChannel = path !== "/directory";
+        frame.dataset.aPlayerState = isChannel ? "" : "mini";
+        player.dataset.aPlayerType = isChannel ? "site" : "site_mini";
+      }
+
+      // The part of Twitch's player that the extension uses, and what it did.
+      const twitch = { chosen: [] };
+      const level = (name, width, height, bitrate) => ({ name, width, height, bitrate });
+      const instance = {
+        levels: [
+          level("720p60", 1280, 720, 3600000),
+          level("1080p60", 1920, 1080, 6900000),
+          level("480p30", 852, 480, 1400000),
+          level("720p30", 1280, 720, 2400000),
+        ],
+        getQualities() { return this.levels; },
+        setQuality(quality, isSmooth) { twitch.chosen.push(quality.name + (isSmooth ? "" : ", at once")); },
+        setAutoQualityMode(isOn) { twitch.chosen.push(`automatic: ${isOn}`); },
+      };
+      player.__reactFiber$test = {
+        memoizedProps: null,
+        return: { memoizedProps: { mediaPlayerInstance: instance }, return: null },
+      };
+    </script>
+  </body>
+</html>

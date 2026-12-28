@@ -55,17 +55,18 @@ const DETAILS = {
   waiting: "Waiting for the video to play.",
   idle: "Shown smaller than its own resolution, so there is nothing to upscale.",
   protected: "This video is copy-protected and can't be enhanced.",
-  unsupported: "Enhancing video needs WebGL 2, which isn't available.",
+  unreadable: "This video's server doesn't let it be enhanced.",
+  unsupported: "Enhancing video needs WebGPU or WebGL 2, and neither is available.",
 };
 
 // Sends a message to the video in the current tab and shows its answer.
 async function refresh(message = "status") {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
-  // No content script answers on pages other than YouTube.
+  // No content script answers on other websites.
   const info = await browser.tabs.sendMessage(tab.id, message).catch(() => null);
 
   let resolution = "No video";
-  let detail = "Open a YouTube video to see its resolution here.";
+  let detail = "Open a video on YouTube or Twitch to see its resolution here.";
   if (info?.source) {
     resolution = info.source.join(" × ");
     detail = DETAILS[info.status];

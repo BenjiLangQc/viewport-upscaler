@@ -1,4 +1,4 @@
-"""Runs the extension in a real Firefox, on a page that imitates YouTube's."""
+"""Runs the extension in a real Firefox, on pages that imitate YouTube's and Twitch's."""
 
 import base64
 import contextlib
@@ -44,7 +44,9 @@ PREFERENCES = {
 
 
 class Server(http.server.BaseHTTPRequestHandler):
-    """Serves the page, the clips and the extension's own scripts."""
+    """Serves the pages, the clips and the extension's own scripts."""
+
+    PAGES = {"/watch": "youtube.html", "/bare": "youtube.html", "/channel": "twitch.html"}
 
     TYPES = {".html": "text/html", ".js": "text/javascript", ".css": "text/css",
              ".webm": "video/webm", ".mp4": "video/mp4"}
@@ -56,8 +58,8 @@ class Server(http.server.BaseHTTPRequestHandler):
         path = urlsplit(self.path).path
         folder, _, name = path.strip("/").rpartition("/")
         file = {"clips": CLIPS, "extension": EXTENSION, "tests": TESTS}.get(folder, TESTS) / name
-        if path in ("/watch", "/bare"):
-            file = TESTS / "page.html"
+        if path in self.PAGES:
+            file = TESTS / self.PAGES[path]
         if not file.is_file():
             return self.send_error(404)
         body = file.read_bytes()
@@ -77,6 +79,8 @@ class Server(http.server.BaseHTTPRequestHandler):
             if wanted:
                 self.send_header("Content-Range", f"bytes {first}-{last}/{size}")
             self.send_header("Accept-Ranges", "bytes")
+            if urlsplit(self.path).query == "readable":  # by pages from other servers
+                self.send_header("Access-Control-Allow-Origin", "*")
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
@@ -164,11 +168,11 @@ class Firefox:
         self.command("WebDriver:NewSession")
 
     def install(self):
-        # A copy that also runs on the imitation page.
+        # A copy that also runs on the imitation pages.
         copy = self.folder / "extension"
         shutil.copytree(EXTENSION, copy)
         manifest = json.loads((copy / "manifest.json").read_text("utf-8"))
-        manifest["content_scripts"][0]["matches"].append("http://127.0.0.1/*")
+        manifest["content_scripts"][0]["matches"] += ["http://127.0.0.1/*", "http://twitch.localhost/*"]
         (copy / "manifest.json").write_text(json.dumps(manifest), "utf-8")
         self.command("Addon:Install", path=str(copy), temporary=True)
 
@@ -245,9 +249,10 @@ class Firefox:
 
     # --- The video page
 
-    def open(self, clip, width=1280, height=720, paused=False, path="watch"):
-        address = f"http://127.0.0.1:{self.server.server_port}/{path}?"
-        self.command("WebDriver:Navigate", url=address + urlencode(dict(clip=clip, width=width, height=height)))
+    def open(self, clip, width=1280, height=720, paused=False, path="watch", **query):
+        host = "twitch.localhost" if path == "channel" else "127.0.0.1"
+        query = urlencode(dict(clip=clip, width=width, height=height, **query))
+        self.command("WebDriver:Navigate", url=f"http://{host}:{self.server.server_port}/{path}?{query}")
         self.wait_for("document.querySelector('video').currentTime > 0.1")
         if paused:
             self.js("const v = document.querySelector('video'); v.pause(); v.currentTime = 0.5")

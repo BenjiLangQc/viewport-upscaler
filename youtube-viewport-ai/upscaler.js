@@ -303,7 +303,7 @@ class Upscaler {
     this.split = 0;
     this.onUpdate = () => {};
     this.gl = null;
-    // "off" | "waiting" | "idle" | "active" | "protected" | "unsupported"
+    // "off" | "waiting" | "idle" | "active" | "protected" | "unreadable" | "unsupported"
     this.status = "off";
     this.output = null;
     this.videoFrameRequest = 0;
@@ -437,7 +437,8 @@ class Upscaler {
   place(area) {
     const { canvas } = this;
     const dpr = devicePixelRatio;
-    const parent = canvas.parentElement.getBoundingClientRect();
+    canvas.style.display = "block";
+    const parent = (canvas.offsetParent ?? canvas.parentElement).getBoundingClientRect();
     if (canvas.width !== area.width) canvas.width = area.width;
     if (canvas.height !== area.height) canvas.height = area.height;
     canvas.style.width = `${area.width / dpr}px`;
@@ -445,7 +446,6 @@ class Upscaler {
     canvas.style.left = `${area.left / dpr - parent.left}px`;
     canvas.style.top = `${area.top / dpr - parent.top}px`;
     canvas.style.clipPath = this.split ? `inset(0 0 0 ${this.split * 100}%)` : "";
-    canvas.style.display = "block";
   }
 
   render() {
@@ -468,7 +468,7 @@ class Upscaler {
       else this.draw(area.width, area.height);
     } catch (error) {
       if (error.name !== "SecurityError") throw error;
-      return this.hide("protected");
+      return this.hide("unreadable"); // from another server
     }
     this.status = "active";
     this.output = [area.width, area.height];

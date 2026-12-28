@@ -1,6 +1,6 @@
 # Tests
 
-These run the extension in a real Firefox, on a local page that imitates YouTube's player.
+These run the extension in a real Firefox, on local pages that imitate YouTube's and Twitch's players.
 
 You need Firefox, [FFmpeg](https://ffmpeg.org) and Python with NumPy and Pillow:
 
@@ -28,7 +28,7 @@ meanwhile, or the numbers will be off.
 
 ## What isn't covered
 
-- YouTube itself. The page only imitates the parts of it that the extension uses.
+- YouTube and Twitch themselves. The pages only imitate the parts of them that the extension uses.
 - How good the picture looks. FFmpeg's patterns say nothing about that: compare real
   footage before changing the automatic levels.
 - Other graphics cards, except by running the tests on them.

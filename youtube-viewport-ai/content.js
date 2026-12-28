@@ -8,7 +8,7 @@ const state = {
   enabled: false, // the player fills the browser window
   size: "fit", // then: "fit" the window, or "native" for the video's own size
   crop: true, // cut off black bars when that makes the picture larger
-  quality: "auto", // or "best", or the highest of YouTube's levels to use
+  quality: "auto", // or "best", or the highest to use; see QUALITY_LINES
   upscale: true, // send videos through upscaler.js, using the settings below
   method: "ai", // or "fsr"
   aiQuality: "medium", // or "low", "high", "ultra"; see AI_MODELS
@@ -23,30 +23,24 @@ const state = {
 // The neural networks in ai.js.
 const AI_MODELS = { low: "xs", medium: "s", high: "m", ultra: "l" };
 
-const QUALITIES = ["hd2160", "hd1440", "hd1080", "hd720", "large", "medium", "small", "tiny"];
-
 const bars = new BlackBarDetector();
 let upscaler = null;
 let comparing = false;
 let splitAt = 0.5;
 let qualitySetFor = null;
 let toastTimer = 0;
+let lastPage = "";
 
-const findPlayer = () => document.querySelector("#movie_player");
-const findVideo = () => document.querySelector("#movie_player video.html5-main-video");
-
-function isWatchPage() {
-  return location.pathname === "/watch" || location.pathname.startsWith("/live/");
-}
+const { findPlayer, findVideo } = site;
 
 function isActive() {
   return root.hasAttribute("data-ytvp");
 }
 
 function apply() {
-  // In real fullscreen YouTube's own layout takes over.
+  // In real fullscreen the site's own layout takes over.
   const mode =
-    state.enabled && isWatchPage() && !document.fullscreenElement ? state.size : null;
+    state.enabled && site.canFillWindow() && !document.fullscreenElement ? state.size : null;
 
   if (mode !== root.getAttribute("data-ytvp")) {
     if (mode) {
@@ -69,7 +63,7 @@ function updateVideo() {
 
 /* Size and position of the video */
 
-// YouTube resizes the player without a window resize too, e.g. for theater mode.
+// The player changes its size without a window resize too, e.g. for theater mode.
 const playerObserver = new ResizeObserver(updateBox);
 
 function updateBox() {
@@ -81,7 +75,7 @@ function updateBox() {
   }
 }
 
-// Where to put the video inside the player, or null to leave that to YouTube.
+// Where to put the video inside the player, or null to leave that to the site.
 function chooseBox(video, player) {
   const { videoWidth, videoHeight } = video;
   const { clientWidth, clientHeight } = player;
@@ -167,7 +161,10 @@ function updateUpscaler() {
   if (!video) return;
   if (!upscaler) {
     upscaler = new Upscaler(video);
-    upscaler.onUpdate = placeDivider;
+    upscaler.onUpdate = () => {
+      placeDivider();
+      if (upscaler.status === "unreadable") makeReadable(video);
+    };
     playerObserver.disconnect();
     playerObserver.observe(findPlayer());
   }
@@ -279,7 +276,7 @@ function createDivider() {
     event.preventDefault();
     event.stopPropagation();
   });
-  // Otherwise YouTube takes a drag for a click and pauses the video.
+  // Otherwise the player takes a drag for a click and pauses the video.
   for (const type of ["pointerdown", "pointerup", "mousedown", "mouseup", "click", "dblclick"]) {
     divider.addEventListener(type, (event) => event.stopPropagation());
   }
@@ -288,31 +285,25 @@ function createDivider() {
 
 /* Playback quality */
 
-// Set once per video, so that a choice made in YouTube's own menu stands.
+// Set once per video, so that a choice made in the site's own menu stands.
 function updateQuality() {
-  const element = findPlayer();
-  // YouTube's functions are on the page's own view of the element.
-  const player = element?.wrappedJSObject ?? element;
-  if (typeof player?.getAvailableQualityLevels !== "function") return;
   if (state.quality === "auto" && !qualitySetFor) return;
+  const qualities = site.getQualities();
+  if (!qualities) return; // "playing" tries again
 
-  const wanted = `${player.getVideoData?.().video_id} ${state.quality}`;
+  const wanted = `${qualities.video} ${state.quality}`;
   if (wanted === qualitySetFor) return;
 
   if (state.quality === "auto") {
-    player.setPlaybackQualityRange("auto", "auto");
+    qualities.chooseAutomatically();
     qualitySetFor = null;
     return;
   }
-  const offered = Array.from(player.getAvailableQualityLevels()).filter((level) => level !== "auto");
-  if (!offered.length) return; // not known yet; "playing" tries again
-  const highest = QUALITIES.indexOf(state.quality);
-  // YouTube lists the best first.
-  const level =
-    state.quality === "best"
-      ? offered[0]
-      : offered.find((name) => QUALITIES.indexOf(name) >= highest) ?? offered.at(-1);
-  player.setPlaybackQualityRange(level, level);
+  const { offered } = qualities;
+  if (!offered.length) return;
+  const limit = QUALITY_LINES[state.quality] ?? Infinity; // for "best"
+  const level = offered.find(({ lines }) => lines <= limit) ?? offered.at(-1);
+  level.choose();
   qualitySetFor = wanted;
 }
 
@@ -351,7 +342,6 @@ function toggleCrop() {
 function createButton() {
   const button = document.createElement("button");
   button.id = BUTTON_ID;
-  button.className = "ytp-button";
   button.setAttribute("aria-keyshortcuts", "v");
 
   const svg = document.createElementNS(SVG_NS, "svg");
@@ -376,10 +366,9 @@ function createButton() {
 function updateButton() {
   let button = document.getElementById(BUTTON_ID);
   if (!button) {
-    const theater = document.querySelector("#movie_player .ytp-size-button");
-    if (!theater) return;
     button = createButton();
-    theater.before(button);
+    site.addButton(button);
+    if (!button.isConnected) return;
   }
   const label = isActive() ? "Exit viewport mode (v)" : "Fill viewport (v)";
   button.title = label;
@@ -395,15 +384,9 @@ function isTyping(event) {
   );
 }
 
-function isPlayerMenuOpen() {
-  return [...document.querySelectorAll("#movie_player .ytp-popup")].some(
-    (menu) => menu.offsetParent !== null
-  );
-}
-
 function onKeyDown(event) {
   if (event.ctrlKey || event.altKey || event.metaKey || event.shiftKey) return;
-  if (event.repeat || !isWatchPage() || isTyping(event)) return;
+  if (event.repeat || !site.isWatchPage() || isTyping(event)) return;
 
   switch (event.key.toLowerCase()) {
     case "v":
@@ -423,7 +406,7 @@ function onKeyDown(event) {
       toggleCrop();
       break;
     case "escape":
-      if (isActive() && !isPlayerMenuOpen()) setEnabled(false);
+      if (isActive() && !site.isMenuOpen()) setEnabled(false);
       break;
   }
 }
@@ -442,7 +425,13 @@ document.addEventListener("playing", updateQuality, true);
 // Fires on the video when its resolution changes, e.g. on a quality switch.
 document.addEventListener("resize", updateVideo, true);
 window.addEventListener("resize", updateBox);
-setInterval(lookForBars, 700);
+setInterval(() => {
+  // Twitch changes to other pages and rebuilds its controls without an event.
+  const page = `${location.pathname} ${site.canFillWindow()}`;
+  if (page !== lastPage || !document.getElementById(BUTTON_ID)) apply();
+  lastPage = page;
+  lookForBars();
+}, 700);
 
 browser.storage.onChanged.addListener((changes) => {
   for (const key of Object.keys(state)) {

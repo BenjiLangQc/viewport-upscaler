@@ -33,14 +33,64 @@ html[data-ytvp]:not(:has(ytd-watch-flexy[player-unavailable])) {
   & #ytvp-button path {
     fill: #f03;
   }
+
+  /* The same on Twitch. Its theatre mode has 3000, its dialogs have more. */
+  & body :has(.persistent-player) {
+    z-index: auto !important;
+    transform: none !important;
+    filter: none !important;
+    contain: none !important;
+    will-change: auto !important;
+  }
+
+  & .persistent-player {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    transform: none !important;
+    transition: none !important;
+    z-index: 3000 !important;
+    background: #000 !important;
+  }
+
+  & .persistent-player,
+  & .persistent-player .tw-aspect,
+  & .persistent-player .video-player__container {
+    max-width: none !important;
+    max-height: none !important;
+  }
+
+  & .persistent-player .tw-aspect {
+    width: 100% !important;
+    height: 100% !important;
+  }
 }
 
 /* Native size and cropped black bars; computed in content.js. */
-html[data-ytvp-box] #movie_player video.html5-main-video {
+html[data-ytvp-box] :is(#movie_player video.html5-main-video, .video-player__container video) {
   width: var(--ytvp-width) !important;
   height: var(--ytvp-height) !important;
   left: var(--ytvp-left) !important;
   top: var(--ytvp-top) !important;
+}
+
+/* Like Twitch's own buttons. On YouTube the button has YouTube's class. */
+.player-controls__right-control-group > #ytvp-button {
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  border-radius: 4px;
+
+  & svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+
+  &:hover {
+    background: rgb(255 255 255 / 13%);
+  }
 }
 
 #ytvp-canvas {

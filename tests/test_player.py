@@ -1,38 +1,7 @@
 """Where the picture is, and when it is enhanced."""
 
 from firefox import ESCAPE
-from helpers import is_shown, options
-
-# 125 % scaling, as on many laptops: positions fall between device pixels.
-SCALED = dict(size=(2400, 1360), scale=1.25)
-
-
-def layout(firefox):
-    """Rectangles as x, y, width, height in device pixels."""
-    return firefox.js("""
-        const box = (element) => {
-          const { x, y, width, height } = element.getBoundingClientRect();
-          return [x, y, width, height].map((value) => value * devicePixelRatio);
-        };
-        const canvas = document.querySelector("#ytvp-canvas");
-        return {
-          canvas: box(canvas),
-          pixels: [canvas.width, canvas.height],
-          video: box(document.querySelector("video")),
-          window: [innerWidth * devicePixelRatio, innerHeight * devicePixelRatio],
-          mode: document.documentElement.getAttribute("data-ytvp"),
-        };""")
-
-
-def check_alignment(firefox):
-    """The canvas must cover the video, on whole pixels so that it isn't blurred."""
-    assert is_shown(firefox)
-    now = layout(firefox)
-    assert all(abs(a - b) <= 1.01 for a, b in zip(now["canvas"], now["video"])), now
-    assert all(abs(a - b) < 0.05 for a, b in zip(now["canvas"][2:], now["pixels"])), now
-    assert all(abs(value - round(value)) < 0.05 for value in now["canvas"]), now
-    return now
-
+from helpers import SCALED, check_alignment, is_shown, options
 
 @options(**SCALED)
 def test_canvas_covers_the_video(firefox):
