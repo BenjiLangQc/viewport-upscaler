@@ -42,7 +42,8 @@ Everything runs in WebGPU, with the networks in half precision. WebGL takes over
 
 ## What is where
 
-- `youtube-viewport-ai`: the extension. There is no build step.
+- `youtube-viewport-ai`: the extension. It can be used as it is; only the file with the networks' weights is generated, see [BUILD.md](BUILD.md).
+- `weights`: the originals of those weights.
 - `tests`: runs the extension in a real Firefox, see [its README](tests/README.md).
 - `store`: the texts and pictures for its page on addons.mozilla.org.
 - `model-comparison`: a page that compares the networks on real footage. Download the folder and open `index.html`.

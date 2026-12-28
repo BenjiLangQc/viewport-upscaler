@@ -59,9 +59,13 @@ None is needed: no data is collected.
 The first picture is under CC BY-SA 4.0, like the video it was made from:
 https://commons.wikimedia.org/wiki/File:Ramen_cooking_2_2020-04-20.webm
 
+## Source code
+
+Answer "Yes" to the question about generators and other tools, and upload the source package (`viewport-upscaler-...-source.zip`): ai-weights.js is generated.
+
 ## Notes for the reviewer
 
-There is no build step: the files are the source, and none are minified. The same code is at https://github.com/BenjiLangQc/viewport-upscaler, with tests.
+One file is generated: ai-weights.js, by make_weights.py in the source package. BUILD.md there has the steps. All other files are written by hand, and nothing is minified or combined. The same code is at https://github.com/BenjiLangQc/viewport-upscaler, with tests.
 
 - ai-weights.js holds the weights of four small neural networks as base64. They are data, not code: numbers that the shaders in gpu.js and ai.js multiply with. They are the unmodified files cnn-xs.bin, cnn-s.bin, cnn-m.bin and cnn-l.bin from weights/websr in https://github.com/sb2702/websr (MIT License).
 - sites.js uses wrappedJSObject to reach the players' own functions, only to read the offered video qualities and to choose one.
