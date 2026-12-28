@@ -1,0 +1,73 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Imitation of a YouTube video page</title>
+    <style>
+      body { margin: 0; background: #222; }
+      #movie_player { position: relative; overflow: hidden; background: #000; }
+      .html5-video-container { position: relative; z-index: 10; }
+      video { position: absolute; }
+      /* Kept out of screenshots, which are compared with each other. */
+      .ytp-right-controls { position: absolute; right: 0; bottom: 0; z-index: 60; opacity: 0; }
+      #ytvp-toast { visibility: hidden; }
+      .page { height: 3000px; }
+    </style>
+  </head>
+  <body>
+    <ytd-watch-flexy>
+      <!-- YouTube has this too; it traps fixed elements inside. -->
+      <div id="player-container" style="view-transition-name: player-resize; position: relative">
+        <div id="movie_player" class="html5-video-player">
+          <div class="html5-video-container">
+            <video class="video-stream html5-main-video" muted loop autoplay></video>
+          </div>
+          <div class="ytp-right-controls">
+            <button class="ytp-size-button ytp-button">Theater</button>
+          </div>
+        </div>
+      </div>
+    </ytd-watch-flexy>
+    <div class="page"></div>
+    <script>
+      const query = new URLSearchParams(location.search);
+      const player = document.querySelector("#movie_player");
+      const video = document.querySelector("video");
+
+      function setPlayerSize(width, height) {
+        player.style.width = `${width}px`;
+        player.style.height = `${height}px`;
+        dispatchEvent(new Event("resize"));
+      }
+
+      // Like YouTube, sizes the video in script, in whole CSS pixels.
+      function fit() {
+        if (!video.videoWidth) return;
+        const { clientWidth, clientHeight } = player;
+        const scale = Math.min(clientWidth / video.videoWidth, clientHeight / video.videoHeight);
+        const width = Math.round(video.videoWidth * scale);
+        const height = Math.round(video.videoHeight * scale);
+        video.style.cssText = `width: ${width}px; height: ${height}px;
+          left: ${Math.round((clientWidth - width) / 2)}px;
+          top: ${Math.round((clientHeight - height) / 2)}px`;
+      }
+      addEventListener("resize", fit);
+      video.addEventListener("loadedmetadata", fit);
+      setPlayerSize(query.get("width"), query.get("height"));
+      video.src = `/clips/${query.get("clip")}`;
+
+      // The parts of YouTube's player that the extension uses, and what it did.
+      const youtube = {
+        levels: ["hd2160", "hd1440", "hd1080", "hd720", "large", "auto"],
+        id: "first",
+        chosen: [],
+        clicks: 0,
+      };
+      player.getAvailableQualityLevels = () => youtube.levels;
+      player.setPlaybackQualityRange = (low, high) => youtube.chosen.push(`${low} to ${high}`);
+      player.getVideoData = () => ({ video_id: youtube.id });
+      player.addEventListener("click", () => youtube.clicks++);
+    </script>
+    <!-- scripts -->
+  </body>
+</html>

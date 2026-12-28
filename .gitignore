@@ -1,2 +1,6 @@
 # Packages built from youtube-viewport-ai
 *.zip
+
+# Made by the tests
+tests/clips/
+__pycache__/
