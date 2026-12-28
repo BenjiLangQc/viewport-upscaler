@@ -1,6 +1,5 @@
 # Packages built from youtube-viewport-ai
 *.zip
-*.xpi
 
 # Made by the tests
 tests/clips/
