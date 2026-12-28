@@ -1,0 +1,122 @@
+/* Active while content.js has set <html data-ytvp="fit|native">, except when
+   YouTube shows an error screen (unavailable, age-restricted...) in place of
+   the player: the page must stay visible and scrollable then. */
+html[data-ytvp]:not(:has(ytd-watch-flexy[player-unavailable])) {
+  &,
+  & body {
+    overflow: hidden !important;
+  }
+
+  /* A fixed element is trapped by any ancestor that forms a stacking context
+     or containing block. YouTube does this with view-transition-name on
+     #player-container; the other properties guard against layout changes. */
+  & body :has(#movie_player) {
+    view-transition-name: none !important;
+    z-index: auto !important;
+    transform: none !important;
+    filter: none !important;
+    contain: none !important;
+    will-change: auto !important;
+  }
+
+  /* 2029 sits above YouTube's top bar (2020) and below its dialogs (2200+). */
+  & ytd-watch-flexy #movie_player {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    z-index: 2029 !important;
+    border-radius: 0 !important;
+    background: #000 !important;
+  }
+
+  & #ytvp-button path {
+    fill: #f03;
+  }
+}
+
+/* Native size and cropped black bars; computed in content.js. */
+html[data-ytvp-box] #movie_player video.html5-main-video {
+  width: var(--ytvp-width) !important;
+  height: var(--ytvp-height) !important;
+  left: var(--ytvp-left) !important;
+  top: var(--ytvp-top) !important;
+}
+
+#ytvp-canvas {
+  position: absolute;
+  pointer-events: none;
+}
+
+#ytvp-toast {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  z-index: 70;
+  padding: 8px 14px;
+  transform: translateX(-50%);
+  border-radius: 18px;
+  background: rgb(0 0 0 / 70%);
+  color: #fff;
+  font: 500 14px Roboto, Arial, sans-serif;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+#ytvp-toast[data-visible] {
+  opacity: 1;
+}
+
+/* The comparison divider: a wide strip to grab, with a thin visible line. */
+#ytvp-split {
+  position: absolute;
+  z-index: 20;
+  width: 28px;
+  margin-left: -14px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+#ytvp-split::before {
+  content: "";
+  position: absolute;
+  inset: 0 13px;
+  background: #fff;
+  box-shadow: 0 0 4px rgb(0 0 0 / 60%);
+}
+
+#ytvp-split::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 4px;
+  width: 20px;
+  height: 36px;
+  margin-top: -18px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 0 4px rgb(0 0 0 / 60%);
+}
+
+#ytvp-split:focus-visible::after {
+  outline: 2px solid #f03;
+}
+
+#ytvp-split span {
+  position: absolute;
+  top: 72px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 70%);
+  color: #fff;
+  font: 500 13px Roboto, Arial, sans-serif;
+}
+
+#ytvp-split span:first-child {
+  right: 24px;
+}
+
+#ytvp-split span:last-child {
+  left: 24px;
+}

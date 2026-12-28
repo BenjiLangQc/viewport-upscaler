@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <title>Viewport Upscaler for YouTube</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <section class="readout" aria-live="polite">
+      <p id="resolution">No video</p>
+      <p id="detail">Open a YouTube video to see its resolution here.</p>
+    </section>
+
+    <label class="row">
+      <span>Enhance video</span>
+      <kbd>U</kbd>
+      <input type="checkbox" class="switch" id="upscale">
+    </label>
+    <div id="enhancements">
+      <label class="row">
+        <span>Upscaler</span>
+        <kbd>N</kbd>
+        <select id="method">
+          <option value="ai">AI</option>
+          <option value="fsr">FSR</option>
+        </select>
+      </label>
+      <label class="row sub" id="aiQuality-row">
+        <span>AI quality</span>
+        <select id="aiQuality">
+          <option value="low">Low (6 KB)</option>
+          <option value="medium">Medium (35 KB)</option>
+          <option value="high">High (125 KB)</option>
+          <option value="ultra">Ultra (364 KB)</option>
+        </select>
+      </label>
+      <label class="row sub" id="autoStrength-row">
+        <span>Automatic strength</span>
+        <input type="checkbox" class="switch" id="autoStrength">
+      </label>
+      <label class="row slider sub" id="strength-row">
+        <span>Strength</span>
+        <input type="range" id="strength" min="0" max="1" step="0.05">
+        <output id="strength-value" for="strength"></output>
+      </label>
+      <label class="row slider sub" id="sharpness-row">
+        <span>Sharpness</span>
+        <input type="range" id="sharpness" min="0" max="1" step="0.05">
+        <output id="sharpness-value" for="sharpness"></output>
+      </label>
+      <label class="row">
+        <span>Automatic cleanup</span>
+        <input type="checkbox" class="switch" id="autoCleanup">
+      </label>
+      <label class="row slider sub" id="cleanup-row">
+        <span>Artifact cleanup</span>
+        <input type="range" id="cleanup" min="0" max="1" step="0.05">
+        <output id="cleanup-value" for="cleanup"></output>
+      </label>
+      <label class="row">
+        <span>Debanding</span>
+        <input type="checkbox" class="switch" id="deband">
+      </label>
+      <label class="row">
+        <span>Compare with original</span>
+        <kbd>X</kbd>
+        <input type="checkbox" class="switch" id="comparing">
+      </label>
+    </div>
+
+    <hr>
+
+    <label class="row">
+      <span>Quality</span>
+      <select id="quality">
+        <option value="auto">YouTube decides</option>
+        <option value="best">Best available</option>
+        <option value="hd2160">Up to 2160p</option>
+        <option value="hd1440">Up to 1440p</option>
+        <option value="hd1080">Up to 1080p</option>
+        <option value="hd720">Up to 720p</option>
+        <option value="large">Up to 480p</option>
+      </select>
+    </label>
+    <label class="row">
+      <span>Crop black bars</span>
+      <kbd>B</kbd>
+      <input type="checkbox" class="switch" id="crop">
+    </label>
+    <label class="row">
+      <span>Fill the browser window</span>
+      <kbd>V</kbd>
+      <input type="checkbox" class="switch" id="enabled">
+    </label>
+    <fieldset id="size-row">
+      <legend>Video size when filled</legend>
+      <label><input type="radio" name="size" value="fit"><span>Fit window</span></label>
+      <label><input type="radio" name="size" value="native"><span>Native 1:1</span></label>
+    </fieldset>
+    <script src="popup.js"></script>
+  </body>
+</html>

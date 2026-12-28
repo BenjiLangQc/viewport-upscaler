@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Upscaler model comparison</title>
+<meta name="claude:search" content="An interactive before-and-after viewer for video upscaling models. It compares FSR, four small neural networks and two GANs on five real video frames enlarged to 4K, with a draggable divider, a wall of close-ups of every model, and bars for leftover fuzz and added detail. Dark neutral grey, like a grading room. Also: image quality comparison, super-resolution test, side-by-side slider.">
+<meta name="viewport" content="width=device-width">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#303030;--deep:#1f1f1f;--line:#565656;--ink:#f4f4f4;--soft:#c9c9c9;--hot:#ff6f52}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+section{padding:clamp(20px,3vw,44px) max(4vw,16px)}
+section>*{max-width:1240px;margin-inline:auto}
+h1,h2{font-weight:700;line-height:1.08;margin:0 0 10px;text-wrap:balance}
+h1{font-size:clamp(28px,4.4vw,44px)}h2{font-size:clamp(23px,3vw,32px)}
+p{margin-block:0 14px;color:var(--soft)}
+section>p>span{display:block;max-width:68ch}
+.controls{display:flex;flex-wrap:wrap;gap:12px 22px;margin-block:14px;align-items:end}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:2px}
+legend,.pick>span{font-size:14px;color:var(--soft);padding:0;margin-bottom:4px;display:block}
+fieldset label{cursor:pointer}
+fieldset input{position:absolute;opacity:0}
+fieldset span{display:block;min-height:44px;padding:10px 14px;background:var(--deep)}
+fieldset label:first-of-type span{border-radius:8px 0 0 8px}fieldset label:last-of-type span{border-radius:0 8px 8px 0}
+:checked+span{background:var(--ink);color:#1a1a1a;font-weight:600}
+:focus-visible,:focus-visible+span{outline:3px solid var(--hot);outline-offset:2px}
+select{min-height:44px;width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:0 10px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:10px}
+.view{position:relative;aspect-ratio:16/9;max-width:min(1240px,max(560px,108vh));margin-inline:0 auto;background:#111;overflow:hidden;cursor:zoom-in;touch-action:pan-y}
+.view.close{cursor:zoom-out}
+.view i,.tile i{position:absolute;inset:0;background-repeat:no-repeat}
+.bar{position:absolute;inset-block:0;width:44px;margin-left:-22px;cursor:ew-resize;touch-action:none}
+.bar::before{content:"";position:absolute;inset:0 20.5px;background:#fff;box-shadow:0 0 5px #000}
+.bar::after{content:"";position:absolute;top:50%;left:9px;width:26px;height:46px;margin-top:-23px;border-radius:13px;background:#fff;box-shadow:0 0 5px #000}
+.name{position:absolute;top:10px;padding:4px 10px;border-radius:6px;background:#000b;font-size:15px;font-weight:600;pointer-events:none;max-width:46%}
+#nameL{left:10px}#nameR{right:10px;text-align:right}
+.hint{font-size:14px;margin-block:8px 0}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:14px 10px;margin-top:16px}
+.tile{all:unset;cursor:pointer;display:block}
+.tile div{position:relative;aspect-ratio:16/10;overflow:hidden;background:#111}
+.tile b{display:block;margin-top:6px;font-weight:600}.tile small{color:var(--soft);font-size:14px;display:block}
+.tile[aria-pressed=true] div{outline:3px solid var(--hot)}
+.bars{display:grid;gap:10px;margin-top:18px}
+.row{display:grid;grid-template-columns:minmax(0,170px) repeat(2,minmax(0,1fr));gap:6px 18px;align-items:center}
+.row.head{font-size:14px;color:var(--soft)}
+.track{display:flex;align-items:center;gap:8px}
+.track u{display:block;height:18px;background:#a9a9a9;border-radius:0 3px 3px 0}
+.track.best u{background:var(--hot)}
+.row.ref{color:var(--soft)}.row.ref u{background:none;border:1.5px dashed #a9a9a9}
+.dark{background:var(--deep)}
+a{color:var(--ink)}ul{padding-left:18px;color:var(--soft);font-size:15px}
+@media(max-width:640px){.row{grid-template-columns:repeat(2,minmax(0,1fr))}.row>:first-child{grid-column:1/-1;font-weight:600}.row.head>:first-child{display:none}.wall{grid-template-columns:repeat(2,minmax(0,1fr))}.name{font-size:13px}}
+</style>
+</head>
+<body>
+<section>
+  <h1>Upscaler model comparison</h1>
+  <p><span>Real video frames enlarged to 4K by every model. Drag the divider to compare two of them, and click the picture to zoom in there.</span></p>
+  <div class="controls">
+    <fieldset id="scene"><legend>Scene</legend></fieldset>
+    <fieldset id="res"><legend>Enlarged from</legend></fieldset>
+    <fieldset id="power"><legend>AI strength</legend></fieldset>
+  </div>
+  <div class="pair">
+    <label class="pick"><span>Left</span><select id="left"></select></label>
+    <label class="pick"><span>Right</span><select id="right"></select></label>
+  </div>
+  <div class="view" id="view">
+    <i id="imgL" role="img"></i><i id="imgR" role="img"></i>
+    <div class="name" id="nameL"></div><div class="name" id="nameR"></div>
+    <div class="bar" id="bar" role="slider" tabindex="0" aria-label="Divider" aria-valuemin="0" aria-valuemax="100"></div>
+  </div>
+  <p class="hint"><span>The extension's own cleanup and debanding are off everywhere, so you see only the models. The one exception is "Medium in the extension", which is version 3.4.0 as you use it.</span></p>
+</section>
+<section class="dark">
+  <h2>Every model at the same spot</h2>
+  <p><span>Close-ups of the point you last clicked. Choose one to put it on the right side above.</span></p>
+  <div class="wall" id="wall"></div>
+</section>
+<section>
+  <h2 id="finding">Bigger networks add detail without adding fuzz, and the GANs leave the least fuzz of all of them</h2>
+  <p><span>Measured over 20 scenes at the resolution and strength chosen above. Fuzz is fine noise left in areas that are smooth in the 4K original. Detail is fine structure in its busy areas; past the original's level, the model is exaggerating or inventing. Enhance off has little fuzz because it blurs everything.</span></p>
+  <div class="bars" id="bars"></div>
+</section>
+<section class="dark">
+  <h2>Reading the results</h2>
+  <ul>
+    <li>Recommended strength is what came closest to the 4K original: 45% for low and medium, 25% for high and cnn-l from 1080p; 70% and 40% from 480p; 50% for the GANs.</li>
+    <li>Times are per 1080p frame enlarged to 4K on an RTX 5080 in Firefox. A 60 fps video allows 16.7 ms. The GAN times are estimates from another browser.</li>
+    <li>Less fuzz isn't always truer. The 4K original has fine grain of its own, and on the football pitch the GANs smooth away real grass.</li>
+    <li>These are single frames. They don't show whether invented detail stays steady in motion.</li>
+  </ul>
+  <h2>Video credits</h2>
+  <ul id="credits"></ul>
+</section>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const SCENES = [
+  { id: "steak", name: "Food", at: [0.68, 0.5] },
+  { id: "viaduct", name: "Viaduct", at: [0.32, 0.62] },
+  { id: "ramen", name: "Noodles", at: [0.5, 0.36] },
+  { id: "stadium", name: "Football", at: [0.3, 0.42] },
+  { id: "speech", name: "Text", at: [0.4, 0.43] },
+];
+const MODELS = [
+  { id: "original", name: "4K original", note: "The real thing" },
+  { id: "off", name: "Enhance off", note: "Firefox's own scaling" },
+  { id: "fsr", name: "FSR", note: "0.3 ms" },
+  { id: "low", name: "AI low", note: "6 KB, 0.5 ms", ai: true },
+  { id: "medium", name: "AI medium", note: "35 KB, 1.7 ms", ai: true },
+  { id: "high", name: "AI high", note: "125 KB, 5.7 ms", ai: true },
+  { id: "large", name: "cnn-l", note: "364 KB, 15.8 ms", ai: true },
+  { id: "gans", name: "gan-s", note: "17 MB, about 33 ms", ai: true },
+  { id: "ganm", name: "gan-m", note: "16 MB, about 67 ms", ai: true },
+  { id: "ext", name: "Medium in the extension", note: "With cleanup and debanding" },
+];
+// [fuzz in smooth areas, detail in busy areas]
+const MEASURED = {"1080-4K original": [1.19, 10.1], "1080-off": [0.65, 6.81], "1080-fsr": [0.87, 8.65], "1080-low-rec": [0.99, 8.97], "1080-low-full": [1.39, 11.79], "1080-medium-rec": [0.84, 8.93], "1080-medium-full": [0.87, 10.31], "1080-high-rec": [0.82, 9.17], "1080-high-full": [0.87, 13.63], "1080-large-rec": [0.81, 9.32], "1080-large-full": [0.85, 14.46], "1080-gans-rec": [0.71, 11.01], "1080-gans-full": [0.61, 14.84], "1080-ganm-rec": [0.71, 11.09], "1080-ganm-full": [0.61, 15.02], "1080-ext": [0.73, 8.91], "480-4K original": [1.19, 10.1], "480-off": [0.45, 3.74], "480-fsr": [0.63, 4.94], "480-low-rec": [0.8, 6.0], "480-low-full": [0.96, 7.22], "480-medium-rec": [0.59, 5.42], "480-medium-full": [0.6, 6.03], "480-high-rec": [0.57, 5.61], "480-high-full": [0.62, 8.2], "480-large-rec": [0.57, 5.52], "480-large-full": [0.62, 8.03], "480-gans-rec": [0.56, 6.26], "480-gans-full": [0.53, 9.09], "480-ganm-rec": [0.56, 6.37], "480-ganm-full": [0.54, 9.34], "480-ext": [0.55, 5.4]};
+const CREDITS = [
+  ["Food", "Hamburgsteak, Shizuoka, Japan", "Nesnad", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:Hamburgsteak-beingmadebyserver-shizuoka-japan-2023-Jan7.webm"],
+  ["Viaduct", "Train passes over Kilnap Viaduct, Cork City, Ireland", "FILMING CORK", "CC BY 3.0", "https://creativecommons.org/licenses/by/3.0", "https://commons.wikimedia.org/wiki/File:Train_passes_over_Kilnap_Viaduct,_Cork_City,_Ireland.webm"],
+  ["Noodles", "Ramen cooking 2", "FASTILY", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:Ramen_cooking_2_2020-04-20.webm"],
+  ["Football", "JFA Japan Football Emperor's Cup Final, 9 December 2023", "RuinDig/Yuki Uchida", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0", "https://commons.wikimedia.org/wiki/File:JFA-Japan-Football-Emperorscup-Final--2023-12-09_2774-2807.webm"],
+  ["Text", "Klanganalyse der Vokalformanten der deutschen Sprache", "DrTrumpet", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0", "https://commons.wikimedia.org/wiki/File:Klanganalyse_der_Vokalformanten_der_deutschen_Sprache.webm"],
+];
+
+const state = { scene: "stadium", res: "1080", power: "full", left: "medium", right: "gans", split: 0.5, zoom: 1 };
+state.at = SCENES.find((s) => s.id === state.scene).at;
+const model = (id) => MODELS.find((m) => m.id === id);
+const key = (id) => (model(id).ai ? `${id}-${state.power}` : id);
+// One sheet per scene and resolution holds every version, one above the other.
+const SHEET = ["original", "off", "fsr", "ext", ...["low", "medium", "high", "large", "gans", "ganm"].flatMap((id) => [`${id}-rec`, `${id}-full`])];
+
+const choice = (name, options) => {
+  $(name).insertAdjacentHTML("beforeend", options.map(([value, label]) =>
+    `<label><input type="radio" name="${name}" id="${name}-${value}" value="${value}"${state[name] === value ? " checked" : ""}><span>${label}</span></label>`).join(""));
+  $(name).addEventListener("change", (event) => {
+    state[name] = event.target.value;
+    if (name === "scene") state.at = SCENES.find((s) => s.id === state.scene).at;
+    draw();
+  });
+};
+choice("scene", SCENES.map((s) => [s.id, s.name]));
+choice("res", [["1080", "1080p"], ["480", "480p"]]);
+choice("power", [["rec", "Recommended"], ["full", "Full"]]);
+for (const side of ["left", "right"]) {
+  $(side).innerHTML = MODELS.map((m) => `<option value="${m.id}">${m.name}</option>`).join("");
+  $(side).addEventListener("change", () => { state[side] = $(side).value; draw(); });
+}
+
+// Shows part of a picture, enlarged, around the chosen point.
+const show = (element, id, zoom) => {
+  const [x, y] = state.at.map((at) => (zoom === 1 ? 0 : Math.min(1, Math.max(0, (at * zoom - 0.5) / (zoom - 1)))));
+  const rows = SHEET.length;
+  // The box may be less tall than the picture is wide in proportion.
+  const tall = element.clientWidth * (9 / 16) * zoom;
+  const top = SHEET.indexOf(key(id)) * tall + y * (tall - element.clientHeight);
+  element.style.backgroundImage = `url("img/${state.scene}-${state.res}.webp")`;
+  element.style.backgroundSize = `${zoom * 100}% ${rows * tall}px`;
+  element.style.backgroundPosition = `${x * 100}% ${-top}px`;
+};
+const divide = () => {
+  $("imgR").style.clipPath = `inset(0 0 0 ${state.split * 100}%)`;
+  $("bar").style.left = `${state.split * 100}%`;
+  $("bar").setAttribute("aria-valuenow", Math.round(state.split * 100));
+};
+
+function draw() {
+  for (const [side, image, name] of [["left", "imgL", "nameL"], ["right", "imgR", "nameR"]]) {
+    const m = model(state[side]);
+    $(side).value = m.id;
+    show($(image), m.id, state.zoom);
+    $(image).setAttribute("aria-label", m.name);
+    $(name).textContent = m.name;
+  }
+  $("view").classList.toggle("close", state.zoom > 1);
+  divide();
+  $("wall").innerHTML = MODELS.map((m) =>
+    `<button class="tile" type="button" data-id="${m.id}" aria-pressed="${m.id === state.right}"><div><i></i></div><b>${m.name}</b><small>${m.note}</small></button>`).join("");
+  for (const tile of $("wall").children) show(tile.querySelector("i"), tile.dataset.id, 4);
+  drawBars();
+}
+
+function drawBars() {
+  const of = (id) => MEASURED[`${state.res}-${id === "original" ? "4K original" : key(id)}`];
+  const rows = MODELS.map((m) => ({ m, v: of(m.id) }));
+  const most = [0, 1].map((i) => Math.max(...rows.map((r) => r.v[i])));
+  const cleanest = Math.min(...rows.filter((r) => r.m.id !== "original" && r.m.id !== "off").map((r) => r.v[0]));
+  const track = (r, i) => `<div class="track${i === 0 && r.v[0] === cleanest ? " best" : ""}"><u style="width:${(r.v[i] / most[i]) * 78}%"></u>${r.v[i].toFixed(i ? 1 : 2)}</div>`;
+  $("bars").innerHTML = `<div class="row head"><span></span><span>Fuzz left in smooth areas</span><span>Detail in busy areas</span></div>` +
+    rows.map((r) => `<div class="row${r.m.id === "original" ? " ref" : ""}"><span>${r.m.name}</span>${track(r, 0)}${track(r, 1)}</div>`).join("");
+}
+
+const move = (x) => {
+  const box = $("view").getBoundingClientRect();
+  state.split = Math.min(1, Math.max(0, (x - box.left) / box.width));
+  divide();
+};
+$("bar").addEventListener("pointerdown", (event) => $("bar").setPointerCapture(event.pointerId));
+$("bar").addEventListener("pointermove", (event) => { if ($("bar").hasPointerCapture(event.pointerId)) move(event.clientX); });
+$("bar").addEventListener("click", (event) => event.stopPropagation());
+$("bar").addEventListener("keydown", (event) => {
+  const step = { ArrowLeft: -0.03, ArrowRight: 0.03 }[event.key];
+  if (!step) return;
+  state.split = Math.min(1, Math.max(0, state.split + step));
+  divide();
+  event.preventDefault();
+});
+$("view").addEventListener("click", (event) => {
+  const box = $("view").getBoundingClientRect();
+  if (state.zoom === 1) {
+    state.at = [(event.clientX - box.left) / box.width, (event.clientY - box.top) / box.height];
+    state.zoom = 3;
+  } else state.zoom = 1;
+  draw();
+});
+$("wall").addEventListener("click", (event) => {
+  const tile = event.target.closest(".tile");
+  if (!tile) return;
+  state.right = tile.dataset.id;
+  draw();
+  $("wall").querySelector(`[data-id="${state.right}"]`).focus({ preventScroll: true });
+});
+$("credits").innerHTML = CREDITS.map(([scene, title, by, licence, terms, page]) =>
+  `<li>${scene}: <a href="${page}">${title}</a> by ${by}, <a href="${terms}">${licence}</a>. Single frame, cropped, reduced and enlarged again.</li>`).join("");
+const watcher = new ResizeObserver(draw);
+watcher.observe($("view"));
+draw();
+}
+</script>
+</body>
+</html>

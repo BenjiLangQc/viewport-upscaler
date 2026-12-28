@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "Viewport Upscaler for YouTube",
+  "version": "3.7.0",
+  "description": "Upscales YouTube videos and cleans up compression artifacts on your GPU, and can make the player fill the whole browser window.",
+  "icons": {
+    "48": "icon.svg",
+    "96": "icon.svg"
+  },
+  "permissions": [
+    "storage"
+  ],
+  "action": {
+    "default_title": "Viewport Upscaler for YouTube",
+    "default_icon": "icon.svg",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "js": [
+        "upscaler.js",
+        "ai-weights.js",
+        "ai.js",
+        "gpu.js",
+        "blackbars.js",
+        "content.js"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "native-viewport-youtube@extension.local",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  }
+}
