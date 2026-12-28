@@ -46,10 +46,14 @@ Everything runs in WebGPU, with the networks in half precision. WebGL takes over
 - `tests`: runs the extension in a real Firefox, see [its README](tests/README.md).
 - `model-comparison`: a page that compares the networks on real footage. Download the folder and open `index.html`.
 
+## Licence
+
+[MIT](LICENSE). The parts listed below keep their own licences.
+
 ## Credits
 
 - The neural networks are from [WebSR](https://github.com/sb2702/websr) by Sam Bhattacharyya (MIT License). The shaders that run them are written for this extension.
 - EASU and RCAS are ports of AMD's [FidelityFX Super Resolution 1.0](https://github.com/GPUOpen-Effects/FidelityFX-FSR) (MIT License).
-- The pictures in `model-comparison` are from Wikimedia Commons, under the Creative Commons licences named on the page. They aren't covered by this repository's licence.
+- The pictures in `model-comparison` are from Wikimedia Commons, under the Creative Commons licences named on the page. The MIT License doesn't cover them.
 
 This project has no connection to YouTube, Twitch, Mozilla or AMD.
