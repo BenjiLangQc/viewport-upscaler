@@ -1,6 +1,6 @@
-# Viewport Upscaler for YouTube and Twitch
+# Viewport Upscaler
 
-A Firefox extension that upscales videos on your graphics card, cleans up compression artifacts, and can make the player fill the whole browser window.
+A Firefox extension that upscales YouTube and Twitch videos on your graphics card, cleans up compression artifacts, and can make the player fill the whole browser window.
 
 ## What it does
 

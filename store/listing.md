@@ -4,7 +4,7 @@ Choose "On this site" when submitting. The headings below are the fields to fill
 
 ## Name
 
-Viewport Upscaler for YouTube and Twitch
+Viewport Upscaler
 
 ## Summary
 

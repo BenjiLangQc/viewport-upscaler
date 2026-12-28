@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Viewport Upscaler for YouTube and Twitch",
-  "version": "3.8.2",
+  "name": "Viewport Upscaler",
+  "version": "3.8.3",
   "description": "Upscales YouTube and Twitch videos and cleans up compression artifacts on your GPU, and can make the player fill the whole browser window.",
   "icons": {
     "48": "icon.svg",
